@@ -186,7 +186,7 @@ label.chk input{width:18px;height:18px;accent-color:var(--accent)}
 </section>
 
 </main>
-<footer class="meta" style="max-width:1100px;margin:0 auto;padding:0 20px 30px;text-align:center">Déchiffrage Piano · <span id="appver">version 2</span> · © 2026 Mickael Le Van<br><span style="font-size:12px">Sons : piano Salamander Grand Piano d'Alexander Holm (CC BY 3.0) · basse <a href="https://www.karoryfer.com/karoryfer-samples" target="_blank" rel="noopener">Karoryfer Samples</a> (CC BY 3.0) · batterie Virtuosity Drums et contrebasse <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2</a> (CC0)</span></footer>
+<footer class="meta" style="max-width:1100px;margin:0 auto;padding:0 20px 30px;text-align:center">Déchiffrage Piano · <span id="appver">version 3</span> · © 2026 Mickael Le Van<br><span style="font-size:12px">Sons : piano Salamander Grand Piano d'Alexander Holm (CC BY 3.0) · basse <a href="https://www.karoryfer.com/karoryfer-samples" target="_blank" rel="noopener">Karoryfer Samples</a> (CC BY 3.0) · batterie Virtuosity Drums et contrebasse <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2</a> (CC0)</span></footer>
 <script src="contenu/niveaux.js"></script>
 <script src="contenu/grilles.js"></script>
 <script src="contenu/repertoire.js"></script>
@@ -463,6 +463,12 @@ function drawScore(S,cur,o){
         if(ev.d<48)stems.push({ev,s,x:up?x+6:x-6,top:yTop,bot:yBot,up,col,tp,bar:bar.i,beam:Math.floor(ev.t/M.beam)});
         out.push(`<g${op}>${g.join('')}</g>`);});});
   });
+  // nuances : sous la portée de la main droite (entre les deux portées), ou sous la portée seule
+  bars.forEach((bar,bi)=>{if(!bar.dyn&&!bar.hp)return;const l=Math.floor(bi/4),top=T0+l*SYS,bx=left+(bi%4)*BW,y=top+(grand?86:74),LB=L[bi],sc=(BW-14)/Math.max(1,LB.need-14);
+    const x0=bx+10+(LB.acc[0]||0)*sc+8;
+    if(bar.dyn)out.push(`<text x="${x0-8}" y="${y}" font-size="20" font-weight="700" font-style="italic" font-family="Georgia,'Times New Roman',serif" fill="currentColor">${bar.sub?'<tspan font-size="12" font-weight="400">sub. </tspan>':''}${bar.dyn}</text>`);
+    if(bar.hp){const a=x0+(bar.dyn?(bar.sub?52:26):0),b=bx+BW-12,yc=y-5,h=5;
+      out.push(bar.hp==='<'?`<path d="M${b} ${yc-h} L${a} ${yc} L${b} ${yc+h}" fill="none" stroke="currentColor" stroke-width="1.3"/>`:`<path d="M${a} ${yc-h} L${b} ${yc} L${a} ${yc+h}" fill="none" stroke="currentColor" stroke-width="1.3"/>`);}});
   // hampes et ligatures : les croches et doubles croches d'un même temps, sans silence entre elles, sont ligaturées
   const groups=[];let G=null;
   stems.forEach(z=>{const short=z.ev.d<12&&z.ev.d!==8;
@@ -560,6 +566,12 @@ const MGT=[['tenue','Notes tenues (fondamentale)'],['blanches','Fondamentale et 
 const RYT=[[1,'Rondes seulement'],[2,'Jusqu\'aux blanches'],[3,'Jusqu\'aux noires'],[4,'Jusqu\'aux croches'],[5,'Jusqu\'aux doubles croches'],[6,'Avec syncopes']];
 const INTS=[[1,'Seconde'],[2,'Tierce'],[3,'Quarte'],[4,'Quinte'],[5,'Sixte'],[6,'Septième'],[7,'Octave']];
 const STEPW=[1.1,8,3.5,1.6,1.1,.7,.45,.4];
+// Nuances : vélocité de chaque note d'après la nuance en cours, et le soufflet de la mesure (vers la nuance voisine)
+const DL=['ppp','pp','p','mp','mf','f','ff'],DV={ppp:.24,pp:.3,p:.42,mp:.52,mf:.62,f:.78,ff:.92};
+function applyDynBar(bar,cur,M){const from=bar.dyn||cur;let to=from;
+  if(bar.hp){const i=DL.indexOf(from);to=bar.hpTo||DL[Math.max(0,Math.min(DL.length-1,i+(bar.hp==='<'?1:-1)))];}
+  ['rh','lh'].forEach(st=>(bar[st]||[]).forEach(e=>{if(e.rest)return;const f=e.t/M.barT,v=DV[from]+(DV[to]-DV[from])*f;e.vel=v*(st==='lh'?.85:1);}));
+  return bar.hp?to:from;}
 // Harmonie des partitions générées : des phrases de 4 mesures écrites en C (transposées), comme dans le cours d'harmonie.
 // A = phrase qui s'arrête sur la dominante (demi-cadence), B = phrase qui conclut sur la tonique (cadence parfaite).
 // Deux accords dans une mesure = une demi-mesure chacun (en 4/4 seulement).
@@ -586,6 +598,19 @@ function notesScore(P){
     if(zone==='oct2')return {TR,LB,rh:[TR,TR+14],lh:[LB-7,LB+7]};
     return {TR,LB,rh:[26,44],lh:[14,30]};}
   const DIA=['C','Dm','Em','F','G','Am','Bdim'];
+  // Nuances, de plus en plus fines selon le niveau : 1 p et f, 2 mp et mf, 3 crescendo et decrescendo, 4 pp, ff et contrastes subits
+  const nu=+(P.nu||0);let curDyn='mf',lastPh=null;
+  function dynPlan(ph){const plan=[{},{},{},{}];if(!nu)return plan;
+    const pool=nu===1?['p','f']:nu===2?['p','mp','mf','f']:nu===3?['p','mp','mf','f']:['pp','p','mp','mf','f','ff'];
+    let d=rnd(pool.filter(x=>x!==lastPh));if(nu===1&&lastPh)d=lastPh==='p'?'f':'p';lastPh=d;plan[0].dyn=d;
+    if(nu>=3){const i=pool.indexOf(d),up=pool[Math.min(pool.length-1,i+(nu>=4?2:1))],dn=pool[Math.max(0,i-1)];
+      const k=Math.random();
+      if(ph===0&&up!==d&&k<.6){plan[2].hp='<';plan[3].dyn=up;}                 // on monte vers la demi-cadence
+      else if(ph===1&&dn!==d&&k<.6){plan[2].hp='>';plan[3].dyn=dn;}           // on s'apaise vers la cadence
+      else if(nu>=4&&k<.85){plan[2].dyn=d==='p'||d==='pp'?'f':'p';plan[2].sub=true;} // contraste subit
+      else plan[1].hp=k<.5?'<':'>';}
+    return plan;}
+  function applyDyn(bar){if(nu)curDyn=applyDynBar(bar,curDyn,M);}
   const mgList=['tenue','blanches','noires','plaques','accords','alberti','arpeges'];
   let lastTypes=null;
   function phraseChords(ph,pp){ // la grille de la phrase : [mesure] -> [{t, C}]
@@ -601,13 +626,14 @@ function notesScore(P){
     const mgType=P.mg==='mix'?rnd(mgList.filter(x=>x!==lastTypes)):P.mg;lastTypes=mgType;
     [0,1].forEach(ph=>{
       const pp=zone==='pos5var'&&ph===0?rnd([0,3,4]):0,R=ranges(sig,pp),prog=phraseChords(ph,pp);
-      prog.forEach((chs,k)=>{const bi=bars.length,bar={i:bi,sig,rh:[],lh:[],chs};
+      const dplan=dynPlan(ph);
+      prog.forEach((chs,k)=>{const bi=bars.length,bar={i:bi,sig,rh:[],lh:[],chs};if(dplan[k])Object.assign(bar,dplan[k]);
         const hand=P.mains==='alt'?(bi%2===0?'rh':'lh'):P.mains==='mg'?'lh':'rh',end=k===3;
         const mel=melodyBar(hand,hand==='rh'?R.rh:R.lh,chs,end,ph);
         bar[hand]=mel;
         if(P.mains==='alt')bar[hand==='rh'?'lh':'rh']=[{t:0,d:M.barT,rest:true}];
         if(P.mains==='ens')bar.lh=lhBar(mgType,chs,R,mel);
-        bars.push(finalizeBar(bar));});});}
+        applyDyn(bar);bars.push(finalizeBar(bar));});});}
   // la gamme du moment : celle du ton, avec les altérations de l'accord (Fa♯ sur D7, La♭ sur Fm…)
   const altMap=C=>{const m=[0,1,2,3,4,5,6].map(L=>sigAlt(sig,L));C.tones.forEach(([d,s])=>{m[toneLetter(C,d)]=toneAlt(C,d,s);});return m;};
   const note=(s,C)=>mk(s,altMap(C)[mod(s,7)]);
@@ -721,6 +747,7 @@ function parseHand(txt,M,who){
 function repScore(P){const M=metre(P.met),R=parseHand(P.md,M,P.t+', main droite'),Lh=parseHand(P.mg,M,P.t+', main gauche'),n=Math.max(R.length,Lh.length),bars=[];
   for(let i=0;i<n;i++)bars.push({i,sig:P.sig,rh:R[i]||[{t:0,d:M.barT,rest:true}],lh:Lh[i]||[{t:0,d:M.barT,rest:true}]});
   ['rh','lh'].forEach(st=>{const all=bars.flatMap(b=>b[st]);all.forEach((e,k)=>{if(e.tie&&all[k+1]&&!all[k+1].rest){e.nx=all[k+1];all[k+1].cont=true;}});});
+  if(P.nu){String(P.nu).split(/\s+/).forEach(x=>{const [b,v]=x.split(':'),B=bars[+b-1];if(!B)return;if(v==='<'||v==='>')B.hp=v;else B.dyn=v;});let cur='mf';bars.forEach(b=>{cur=applyDynBar(b,cur,M);});}
   bars.forEach(finalizeBar);
   return {M,finite:true,n,bar(i){return i<n?bars[i]:null;}};}
 
@@ -815,23 +842,23 @@ const ACCN=[['none','Aucun : métronome seul'],['pop','Batterie pop'],['ballade'
 const GAMES=[];
 const NIV=typeof NIVEAUX!=='undefined'?NIVEAUX:{notes:[],grille:[]};
 const keysOpt=()=>KEYOPTS.map(n=>[n,keyLabel(n)]);
-const handsSound=(e,st,t,dur)=>{const v=(st==='rh'?.62:.5)*(e.art==='acc'?1.35:1),d=e.art==='stacc'?Math.min(dur*.5,.16):dur*.96;e.notes.forEach(n=>piano(n.m,t,v/Math.sqrt(e.notes.length),d));};
+const handsSound=(e,st,t,dur)=>{const v=(e.vel||(st==='rh'?.62:.5))*(e.art==='acc'?1.35:1),d=e.art==='stacc'?Math.min(dur*.5,.16):dur*.96;e.notes.forEach(n=>piano(n.m,t,v/Math.sqrt(e.notes.length),d));};
 const revealHands=(evs,onlyPlayed)=>{const rh=[],lh=[];evs.forEach(([s,e])=>{if(e.rest||e.cont||(onlyPlayed&&e.other))return;(s==='rh'?rh:lh).push(...e.notes.map(n=>n.m));});setKeys(rh,lh);};
 
 GAMES.push({id:'notes',titre:'Lecture de notes',
   desc:'Lis et joue en rythme, sur la portée de chaque main (clé de Sol à droite, clé de Fa à gauche) : la note en cours est en corail, la réponse s\'affiche ensuite sur le clavier. Huit mesures sont toujours visibles, pour lire en avance. « Niveaux » : une progression toute faite, de la position de Do main droite jusqu\'aux deux mains dans toutes les tonalités. « Réglages libres » : tu règles tout toi-même.',
   opts:()=>opt('gMains','Mains',MAINS,'md')+opt('gMg','Main gauche (mains ensemble)',MGT,'tenue')+opt('gZone','Où jouer',ZONES,'pos5')+opt('gHarm','Harmonie',HARMO,'tonal')+opt('gTon','Tonalité',keysOpt().concat([['chrom','Plusieurs tonalités (modulations aux tons voisins)']]),0)
     +opt('gMet','Mesure',[['4/4','4/4'],['3/4','3/4'],['2/4','2/4'],['6/8','6/8']],'4/4')+opt('gNiv','Valeurs rythmiques',RYT,3)+opt('gInt','Intervalle maximal',INTS,2)
-    +opt('gChr','Altérations accidentelles',[['0','Aucune'],['1','Quelques notes de passage chromatiques']],'0')+opt('gArt','Articulations',[['none','Aucune'],['stacc','Piqué'],['acc','Accent'],['mix','Mélangées']],'none')
+    +opt('gChr','Altérations accidentelles',[['0','Aucune'],['1','Quelques notes de passage chromatiques']],'0')+opt('gArt','Articulations',[['none','Aucune'],['stacc','Piqué'],['acc','Accent'],['mix','Mélangées']],'none')+opt('gNu','Nuances',[['0','Aucune'],['1','p et f'],['2','p, mp, mf, f'],['3','+ crescendo et decrescendo'],['4','+ pp, ff et contrastes subits']],'0')
     +opt('gAccN','Accompagnement',ACCN,'none')+opt('gRev','Réponse sur le clavier',REV,'0.5')+chk('gSnd','Entendre les notes (jouées avec toi)',true),
   optsNiv:()=>opt('gAccN','Accompagnement',[['lv','Celui du niveau']].concat(ACCN),'lv')+opt('gRev','Réponse sur le clavier',REV,'0.5')+chk('gSnd','Entendre les notes (jouées avec toi)',true),
   sync:()=>{if($('gMg'))$('gMg').disabled=val('gMains')!=='ens';const a=val('gAccN');$('gFeel').disabled=a==='jazz'||(a!=='none'&&a!=='lv'&&a!==null)||(a==='lv'&&LVL&&LVL.lvAcc!=='none');},
   niveaux:()=>NIV.notes,
   lvParams:L=>({gHarm:L.harmonie||(/^pos5/.test(L.zone||'pos5')?'simple':'tonal'),gMains:L.mains||'md',gMg:L.mg||'tenue',gZone:L.zone||'pos5',gTon:L.armures==='change'?'chrom':String(rnd(L.armures||[0])),gMet:rnd(L.mesures||['4/4']),gNiv:String(L.rythme||2),gInt:String(L.intervalle||1),
-    gChr:L['altérations']?'1':'0',gArt:L.articulations||'none',lvAcc:L.accompagnement||'none'}),
+    gChr:L['altérations']?'1':'0',gNu:String(L.nuances||0),gArt:L.articulations||'none',lvAcc:L.accompagnement||'none'}),
   make(){
     let acc=val('gAccN');if(acc==='lv'||!acc)acc=LVL&&LVL.lvAcc||'none';
-    const P={harm:val('gHarm'),mains:val('gMains'),mg:val('gMg'),zone:val('gZone'),ton:val('gTon'),met:val('gMet'),niv:val('gNiv'),inter:val('gInt'),chrom:val('gChr'),art:val('gArt')};
+    const P={nu:val('gNu'),harm:val('gHarm'),mains:val('gMains'),mg:val('gMg'),zone:val('gZone'),ton:val('gTon'),met:val('gMet'),niv:val('gNiv'),inter:val('gInt'),chrom:val('gChr'),art:val('gArt')};
     if(P.mg==='unisson'||P.mg==='contraire')P.chrom='0';
     const S=notesScore(P),swing=acc==='jazz'||(acc==='none'&&SWING),staves=P.mains==='md'?['rh']:P.mains==='mg'?['lh']:['rh','lh'];
     if(P.zone==='large')kbRange(36,91);else if(P.zone==='oct2')kbRange(36,86);else kbRange(41,79);
