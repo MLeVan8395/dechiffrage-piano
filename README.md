@@ -31,7 +31,8 @@ Tempo lent, moyen ou rapide, réglable de 5 en 5 ; croches droites ou swing, et 
 
 - **Clavier MIDI** (USB ou Bluetooth) : bouton « 🎹 Clavier MIDI », dans Chrome ou Edge (ordinateur, tablette Android). Safari, iPhone et iPad ne gèrent pas le MIDI.
 - **Clavier à l'écran** : on peut aussi jouer directement sur le clavier affiché, à la souris ou au doigt.
-- **Corriger mon jeu** : chaque note (ou chaque accord en lecture de grille) passe en vert si elle est juste et en place, en rouge sinon. Le résultat s'affiche à l'arrêt. Aucun texte ne s'affiche pendant le jeu.
+- **Résultat** : dès qu'on joue au clavier MIDI (ou sur le clavier à l'écran), l'appli affiche à l'arrêt le pourcentage de notes correctes (justes et en place), ou d'accords corrects en lecture de grille. Rien ne s'affiche pendant le jeu.
+- **Notes vertes ou rouges** (case à cocher) : chaque note passe en vert ou en rouge pendant le jeu.
 
 ## Principes
 

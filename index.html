@@ -146,8 +146,8 @@ label.chk input{width:18px;height:18px;accent-color:var(--accent)}
     </div>
     <div class="midibar">
       <button type="button" id="midiBtn">🎹 Clavier MIDI</button>
-      <span class="meta" id="midiStat">Branche un clavier MIDI (USB ou Bluetooth) pour jouer avec, ou touche le clavier à l'écran.</span>
-      <label class="chk"><input type="checkbox" id="gEval"> Corriger mon jeu (notes vertes ou rouges)</label>
+      <span class="meta" id="midiStat">Branche un clavier MIDI (USB ou Bluetooth), ou touche le clavier à l'écran : à l'arrêt, tu verras le pourcentage de notes correctes.</span>
+      <label class="chk"><input type="checkbox" id="gEval"> Notes vertes ou rouges pendant le jeu</label>
       <label class="chk"><input type="checkbox" id="gMidiSnd" checked> Son de l'appli quand je joue</label>
     </div>
     <div class="stage">
@@ -186,7 +186,7 @@ label.chk input{width:18px;height:18px;accent-color:var(--accent)}
 </section>
 
 </main>
-<footer class="meta" style="max-width:1100px;margin:0 auto;padding:0 20px 30px;text-align:center">Déchiffrage Piano · <span id="appver">version 3</span> · © 2026 Mickael Le Van<br><span style="font-size:12px">Sons : piano Salamander Grand Piano d'Alexander Holm (CC BY 3.0) · basse <a href="https://www.karoryfer.com/karoryfer-samples" target="_blank" rel="noopener">Karoryfer Samples</a> (CC BY 3.0) · batterie Virtuosity Drums et contrebasse <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2</a> (CC0)</span></footer>
+<footer class="meta" style="max-width:1100px;margin:0 auto;padding:0 20px 30px;text-align:center">Déchiffrage Piano · <span id="appver">version 4</span> · © 2026 Mickael Le Van<br><span style="font-size:12px">Sons : piano Salamander Grand Piano d'Alexander Holm (CC BY 3.0) · basse <a href="https://www.karoryfer.com/karoryfer-samples" target="_blank" rel="noopener">Karoryfer Samples</a> (CC BY 3.0) · batterie Virtuosity Drums et contrebasse <a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2</a> (CC0)</span></footer>
 <script src="contenu/niveaux.js"></script>
 <script src="contenu/grilles.js"></script>
 <script src="contenu/repertoire.js"></script>
@@ -757,15 +757,15 @@ let SWING=store.get('swing','0')==='1',CLIC24=store.get('clic24','0')==='1',SW=f
 let TEMPO=store.get('tempo','moyen'),BPMV=+store.get('bpm',BPM[TEMPO]||90);
 if(!(BPMV>=30&&BPMV<=240))BPMV=90;
 const RUN={on:false,timer:null,tos:[],G:null,next:0};
-let EVAL=store.get('eval','0')==='1',EXP=[],STATS={ok:0,tot:0,bad:0};
+let EVAL=store.get('eval','0')==='1',EXP=[],STATS={ok:0,tot:0,bad:0,played:0}; // EVAL = notes vertes ou rouges ; le résultat, lui, se calcule toujours
 function at(t,fn){RUN.tos.push(setTimeout(fn,Math.max(0,(t-AC.currentTime)*1000)));}
 function setBeats(n,on){const b=$('gBeats');if(b.children.length!==n){b.innerHTML='';for(let i=0;i<n;i++){const e=document.createElement('i');if(i===0)e.className='first';b.appendChild(e);}}
   [...b.children].forEach((e,i)=>e.classList.toggle('on',i===on));}
 function render(G,b,t){$('gStaff').innerHTML=drawScore(G.S,{bar:b,t},G.view);}
 function showResult(end){
-  if(!STATS.tot){if(end)$('gInfo').innerHTML='<span class="result">Morceau terminé.</span>';return;}
-  const p=Math.round(100*STATS.ok/STATS.tot);
-  $('gInfo').innerHTML='<span class="result">'+(end?'Morceau terminé. ':'')+'Résultat : '+STATS.ok+' sur '+STATS.tot+' justes et en place ('+p+' %)'+(STATS.bad?', '+STATS.bad+' note'+(STATS.bad>1?'s':'')+' en trop':'')+'.</span>';}
+  if(!STATS.tot||!STATS.played){if(end)$('gInfo').innerHTML='<span class="result">Morceau terminé.</span>';return;} // rien joué au clavier : pas de résultat
+  const p=Math.round(100*STATS.ok/STATS.tot),u=RUN.G&&RUN.G.ext!==undefined?'d\'accords corrects':'de notes correctes';
+  $('gInfo').innerHTML='<span class="result">'+(end?'Morceau terminé. ':'')+p+' % '+u+' : '+STATS.ok+' sur '+STATS.tot+', justes et en place'+(STATS.bad?', '+STATS.bad+' note'+(STATS.bad>1?'s':'')+' en trop':'')+'.</span>';}
 function stopGame(end){
   const was=RUN.on;RUN.on=false;clearInterval(RUN.timer);RUN.tos.forEach(clearTimeout);RUN.tos=[];silence();
   $('gGo').textContent='▶ Démarrer';$('gGo').className='primary';setBeats((RUN.G&&RUN.G.S.M.bpb)||4,-1);
@@ -774,13 +774,13 @@ function stopGame(end){
 }
 function judge(now){
   EXP.forEach(E=>{if(E.done||now<E.t+E.W)return;E.done=true;let ok;
-    if(E.ms)ok=E.ms.every(m=>E.got.has(m))&&!E.bad;
-    else{const pcs=chordPcs(E.C,RUN.G&&RUN.G.ext);ok=E.played.length>=Math.min(3,E.C.v.length)&&E.played.every(m=>pcs.has(mod(m,12)))&&!E.bad;}
-    E.ev.res=ok?'ok':'ko';STATS.tot++;if(ok)STATS.ok++;});
+    if(E.ms){const g=E.ms.filter(m=>E.got.has(m)).length;ok=g===E.ms.length&&!E.bad;STATS.tot+=E.ms.length;STATS.ok+=E.bad?Math.max(0,g-1):g;} // chaque note compte
+    else{const pcs=chordPcs(E.C,RUN.G&&RUN.G.ext);ok=E.played.length>=Math.min(3,E.C.v.length)&&E.played.every(m=>pcs.has(mod(m,12)))&&!E.bad;STATS.tot++;if(ok)STATS.ok++;}
+    if(EVAL)E.ev.res=ok?'ok':'ko';});
   EXP=EXP.filter(E=>!E.done);}
 function startGame(G){
   const ac=ctx();if(!ac){$('gInfo').textContent='Le son n\'est pas disponible sur cet appareil.';return;}
-  stopGame();RUN.on=true;RUN.G=G;RUN.ending=false;RUN.lastBar=0;EXP=[];STATS={ok:0,tot:0,bad:0};WALK=null;$('gInfo').textContent=G.info||'';
+  stopGame();RUN.on=true;RUN.G=G;RUN.ending=false;RUN.lastBar=0;EXP=[];STATS={ok:0,tot:0,bad:0,played:0};WALK=null;$('gInfo').textContent=G.info||'';
   try{document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   $('gGo').textContent='■ Arrêter';$('gGo').className='stop';
   const S=G.S,M=S.M,td=60/BPMV/M.tpb,cnt=(M.bpb<=2?2:1)*M.barT,c24=CLIC24&&M.bpb===4;let T=-cnt;
@@ -802,7 +802,7 @@ function startGame(G){
     at(tt,()=>{RUN.lastBar=b;render(G,b,tb);if(G.onShow)G.onShow(bar,tb,evs);});
     evs.forEach(([st,e])=>{if(e.rest||e.cont)return;let D=e.d,x=e;while(x.tie&&x.nx){x=x.nx;D+=x.d;}if(e.sd>D)D=e.sd; // durée réelle d'une note tenue sous une voix plus rapide
       if(G.hear(st,e))G.sound(st,e,tt,D*td);
-      if(EVAL&&G.expect(st,e))EXP.push({t:tt,W:Math.min(.3,Math.max(.13,e.d*td*.45)),ev:e,ms:e.slash?null:e.notes.map(n=>n.m),C:e.C,got:new Set(),played:[],bad:false,done:false});});
+      if(G.expect(st,e))EXP.push({t:tt,W:Math.min(.3,Math.max(.13,e.d*td*.45)),ev:e,ms:e.slash?null:e.notes.map(n=>n.m),C:e.C,got:new Set(),played:[],bad:false,done:false});});
     const fr=G.revealFrac();
     if(fr>=0&&evs.some(([s,e])=>!e.rest&&!e.cont)){const d=Math.min(...evs.map(([s,e])=>e.d));at(tt+fr*d*td+.005,()=>G.reveal(bar,tb,evs));}
   };
@@ -813,7 +813,7 @@ function startGame(G){
 function noteOn(m,vel){
   if(HELD.has(m)){const h=HELD.get(m);if(h)h.rel();}
   HELD.set(m,$('gMidiSnd').checked?piano(m,0,vel||.6,null):null);drawKeys();
-  if(RUN.on&&EVAL&&AC){const now=AC.currentTime;let best=null,bd=1e9;
+  if(RUN.on&&AC){STATS.played++;const now=AC.currentTime;let best=null,bd=1e9;
     EXP.forEach(E=>{if(E.done)return;const dt=Math.abs(E.t-now);if(dt>E.W+.04)return;const fits=E.ms?E.ms.includes(m)&&!E.got.has(m):true;if(fits&&dt<bd){bd=dt;best=E;}});
     if(best){if(best.ms)best.got.add(m);else best.played.push(m);}
     else{const near=EXP.filter(E=>!E.done&&Math.abs(E.t-now)<E.W+.15).sort((a,b)=>Math.abs(a.t-now)-Math.abs(b.t-now))[0];if(near)near.bad=true;STATS.bad++;}}}
