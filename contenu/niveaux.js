@@ -22,6 +22,10 @@
 //    altérations: true = quelques altérations accidentelles (notes de passage chromatiques)
 //    articulations : "none", "stacc" (piqué), "acc" (accent) ou "mix"
 //    accompagnement : "none" (métronome seul), "pop", "ballade" ou "jazz" (batterie seule : le piano, c'est toi)
+//    harmonie   : les enchaînements d'accords (dans l'ordre du cours d'harmonie) : "simple" (I et V), "tonal" (I, IV, V, ii, vi),
+//                 "classique" (7e de dominante, dominantes secondaires, iv mineur), "jazz" (ii – V – I, accords de 7e),
+//                 "couleurs" (Fauré, Debussy : 7e et 9e majeures, accords parallèles). Par défaut : "simple" en position de 5 doigts, "tonal" ailleurs.
+//                 La mélodie suit l'accord : notes de l'accord sur les temps forts, notes de passage et broderies entre deux.
 //
 //  LECTURE DE GRILLE (accords en notation rythmique)
 //    grilles    : les grilles de contenu/grilles.js (leur id)
@@ -54,15 +58,17 @@ notes:[
 {t:"Basse d'Alberti à la main gauche, mélodie simple à droite", mains:"ens",mg:"alberti",zone:"pos5var",armures:[0,1,-1],rythme:3,intervalle:2},
 {t:"Main droite sur deux octaves : sauts jusqu'à la sixte", mains:"md",zone:"oct2",armures:[0,1,-1,2,-2],rythme:4,intervalle:5},
 {t:"Main gauche sur deux octaves : sauts jusqu'à la sixte", mains:"mg",zone:"oct2",armures:[0,1,-1,2,-2],rythme:4,intervalle:5},
-{t:"Basse en noires et mélodie en croches, tonalités jusqu'à 3 altérations, avec batterie", mains:"ens",mg:"noires",zone:"oct",armures:[2,-2,3,-3],rythme:4,intervalle:3,accompagnement:"pop"},
-{t:"Main droite jusqu'aux doubles croches", mains:"md",zone:"oct",armures:[0,1,-1,2,-2],rythme:5,intervalle:3},
+{harmonie:"tonal",t:"Basse en noires et mélodie en croches, tonalités jusqu'à 3 altérations, avec batterie", mains:"ens",mg:"noires",zone:"oct",armures:[2,-2,3,-3],rythme:4,intervalle:3,accompagnement:"pop"},
+{harmonie:"tonal",t:"Main droite jusqu'aux doubles croches", mains:"md",zone:"oct",armures:[0,1,-1,2,-2],rythme:5,intervalle:3},
 {t:"À 6/8 : mélodie à droite, notes tenues à gauche", mains:"ens",mg:"tenue",zone:"oct",armures:[0,1,-1,2,-2],rythme:4,intervalle:3,mesures:["6/8"]},
-{t:"Arpèges brisés à la main gauche, tonalités jusqu'à 3 altérations, en ballade", mains:"ens",mg:"arpeges",zone:"oct",armures:[0,1,-1,2,-2,3,-3],rythme:3,intervalle:4,accompagnement:"ballade"},
+{harmonie:"classique",t:"Arpèges brisés à la main gauche, tonalités jusqu'à 3 altérations, en ballade", mains:"ens",mg:"arpeges",zone:"oct",armures:[0,1,-1,2,-2,3,-3],rythme:3,intervalle:4,accompagnement:"ballade"},
 {t:"Main droite dans toute la tessiture : lignes supplémentaires", mains:"md",zone:"large",armures:[0,1,-1,2,-2,3,-3],rythme:4,intervalle:4},
 {t:"Main gauche dans toute la tessiture : lignes supplémentaires", mains:"mg",zone:"large",armures:[0,1,-1,2,-2,3,-3],rythme:4,intervalle:4},
-{t:"Basse d'Alberti, notes de passage chromatiques, tonalités jusqu'à 4 altérations", mains:"ens",mg:"alberti",zone:"oct",armures:[3,-3,4,-4],rythme:4,intervalle:3,"altérations":true},
-{t:"Basse et accords à gauche, deux octaves à droite, tonalités jusqu'à 5 altérations, à 4 et à 3 temps", mains:"ens",mg:"accords",zone:"oct2",armures:[4,-4,5,-5],rythme:4,intervalle:4,mesures:["4/4","3/4"],accompagnement:"pop"},
-{t:"Tout mélangé : changements d'armure, accompagnements variés, doubles croches, articulations", mains:"ens",mg:"mix",zone:"oct2",armures:"change",rythme:5,intervalle:5,mesures:["4/4","3/4","6/8"],"altérations":true,articulations:"mix"}
+{harmonie:"classique",t:"Basse d'Alberti, notes de passage chromatiques, tonalités jusqu'à 4 altérations", mains:"ens",mg:"alberti",zone:"oct",armures:[3,-3,4,-4],rythme:4,intervalle:3,"altérations":true},
+{harmonie:"jazz",t:"Jazz : basse et accords de 7e à gauche (ii – V – I), mélodie en croches swing, avec batterie", mains:"ens",mg:"accords",zone:"oct",armures:[0,1,-1,2,-2,3,-3],rythme:4,intervalle:4,mesures:["4/4"],accompagnement:"jazz"},
+{harmonie:"couleurs",t:"Couleurs de Fauré et de Debussy : accords de 7e et de 9e majeures, arpèges à gauche, accords parallèles", mains:"ens",mg:"arpeges",zone:"oct2",armures:[0,1,-1,2,-2,3,-3,4,-4],rythme:4,intervalle:4,mesures:["4/4","3/4"],accompagnement:"ballade"},
+{harmonie:"classique",t:"Basse et accords à gauche, deux octaves à droite, tonalités jusqu'à 5 altérations, à 4 et à 3 temps", mains:"ens",mg:"accords",zone:"oct2",armures:[4,-4,5,-5],rythme:4,intervalle:4,mesures:["4/4","3/4"],accompagnement:"pop"},
+{harmonie:"classique",t:"Tout mélangé : modulations aux tons voisins, accompagnements variés, doubles croches, articulations", mains:"ens",mg:"mix",zone:"oct2",armures:"change",rythme:5,intervalle:5,mesures:["4/4","3/4","6/8"],"altérations":true,articulations:"mix"}
 ],
 grille:[
 {t:"Accords majeurs C, F et G en rondes, à l'état fondamental (I – IV – V)", grilles:["i-iv-v"],accords:"triades",voix:"fond",mg:"non",style:"none",rythme:1,par:"1",armures:[0]},
