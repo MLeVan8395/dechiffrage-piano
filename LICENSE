@@ -1,0 +1,19 @@
+# Tous droits réservés
+
+Copyright © 2026 Mickael Le Van
+
+Le code, les textes, les exercices, les partitions, les schémas, les sons créés pour le projet et les illustrations de ce dépôt sont protégés par le droit d’auteur (Code de la propriété intellectuelle). Aucune licence n’est accordée : toute reproduction, représentation, modification, diffusion ou exploitation commerciale, totale ou partielle, est interdite sans l’autorisation écrite préalable de l’auteur.
+
+L’utilisation de l’application en ligne, à titre personnel, par les élèves, leurs familles et les enseignants, est autorisée.
+
+Contact : Mickael Le Van, via GitHub (@MLeVan8395).
+
+## Éléments de tiers
+
+Les éléments suivants ne sont pas couverts par la mention ci-dessus et restent soumis à leur propre licence :
+
+- Piano (`sons/piano`) : Salamander Grand Piano d'Alexander Holm (via Tone.js), licence CC BY 3.0.
+- Basse électrique (`sons/basse`) : Karoryfer Samples via tonejs-instruments, licence CC BY 3.0.
+- Batterie (`sons/batterie`) : Virtuosity Drums, domaine public (CC0).
+- Contrebasse (`sons/contrebasse`) : VSCO 2 Community Edition, domaine public (CC0).
+- Glyphes musicaux : police GNU FreeFont (FreeSerif), selon son exception de police.
